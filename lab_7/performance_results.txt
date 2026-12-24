@@ -1,0 +1,194 @@
+   measurement   
+-----------------
+ Q1_JSONB_BEFORE
+(1 row)
+
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=665.37..665.53 rows=67 width=109) (actual time=1.725..1.729 rows=100.00 loops=1)
+   Sort Key: id
+   Sort Method: quicksort  Memory: 32kB
+   Buffers: shared hit=588
+   ->  Seq Scan on products p  (cost=0.00..663.34 rows=67 width=109) (actual time=0.142..1.689 rows=100.00 loops=1)
+         Filter: (attributes @> '{"color": "black", "memory_gb": 256}'::jsonb)
+         Rows Removed by Filter: 5900
+         Buffers: shared hit=588
+ Planning:
+   Buffers: shared hit=29
+ Planning Time: 0.246 ms
+ Execution Time: 1.744 ms
+(12 rows)
+
+      measurement       
+------------------------
+ Q2_CATEGORY_TOP_BEFORE
+(1 row)
+
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=668.99..669.01 rows=10 width=45) (actual time=0.521..0.522 rows=10.00 loops=1)
+   Buffers: shared hit=588
+   ->  Sort  (cost=668.99..669.68 rows=277 width=45) (actual time=0.519..0.519 rows=10.00 loops=1)
+         Sort Key: price DESC, id
+         Sort Method: top-N heapsort  Memory: 26kB
+         Buffers: shared hit=588
+         ->  Seq Scan on products p  (cost=0.00..663.00 rows=277 width=45) (actual time=0.038..0.462 rows=277.00 loops=1)
+               Filter: (is_active AND (category_id = 6))
+               Rows Removed by Filter: 5723
+               Buffers: shared hit=588
+ Planning:
+   Buffers: shared hit=23
+ Planning Time: 0.065 ms
+ Execution Time: 0.530 ms
+(14 rows)
+
+      measurement      
+-----------------------
+ Q3_USER_ORDERS_BEFORE
+(1 row)
+
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=897.08..897.09 rows=6 width=32) (actual time=1.191..1.192 rows=6.00 loops=1)
+   Buffers: shared hit=522
+   ->  Sort  (cost=897.08..897.09 rows=6 width=32) (actual time=1.191..1.191 rows=6.00 loops=1)
+         Sort Key: created_at DESC, id DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=522
+         ->  Seq Scan on orders o  (cost=0.00..897.00 rows=6 width=32) (actual time=0.146..1.187 rows=6.00 loops=1)
+               Filter: (user_id = 1234)
+               Rows Removed by Filter: 29994
+               Buffers: shared hit=522
+ Planning:
+   Buffers: shared hit=39
+ Planning Time: 0.071 ms
+ Execution Time: 1.198 ms
+(14 rows)
+
+       measurement       
+-------------------------
+ Q4_PRODUCT_SALES_BEFORE
+(1 row)
+
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1787.15..1787.17 rows=1 width=40) (actual time=3.369..3.369 rows=1.00 loops=1)
+   Buffers: shared hit=662
+   ->  Seq Scan on order_items oi  (cost=0.00..1787.00 rows=15 width=12) (actual time=0.065..3.348 rows=15.00 loops=1)
+         Filter: (product_id = 4100)
+         Rows Removed by Filter: 89985
+         Buffers: shared hit=662
+ Planning:
+   Buffers: shared hit=25 read=2
+ Planning Time: 0.115 ms
+ Execution Time: 3.389 ms
+(10 rows)
+
+  measurement   
+----------------
+ Q1_JSONB_AFTER
+(1 row)
+
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=235.03..235.19 rows=67 width=109) (actual time=0.216..0.219 rows=100.00 loops=1)
+   Sort Key: id
+   Sort Method: quicksort  Memory: 32kB
+   Buffers: shared hit=110
+   ->  Bitmap Heap Scan on products p  (cost=39.17..232.99 rows=67 width=109) (actual time=0.099..0.199 rows=100.00 loops=1)
+         Recheck Cond: (attributes @> '{"color": "black", "memory_gb": 256}'::jsonb)
+         Heap Blocks: exact=100
+         Buffers: shared hit=110
+         ->  Bitmap Index Scan on idx_products_attributes_gin  (cost=0.00..39.15 rows=67 width=0) (actual time=0.080..0.080 rows=100.00 loops=1)
+               Index Cond: (attributes @> '{"color": "black", "memory_gb": 256}'::jsonb)
+               Index Searches: 1
+               Buffers: shared hit=10
+ Planning:
+   Buffers: shared hit=33
+ Planning Time: 0.780 ms
+ Execution Time: 0.247 ms
+(16 rows)
+
+      measurement      
+-----------------------
+ Q2_CATEGORY_TOP_AFTER
+(1 row)
+
+                                                                      QUERY PLAN                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.28..33.20 rows=10 width=45) (actual time=0.058..0.064 rows=10.00 loops=1)
+   Buffers: shared hit=13 read=2
+   ->  Index Scan using idx_products_category_price on products p  (cost=0.28..912.12 rows=277 width=45) (actual time=0.058..0.063 rows=10.00 loops=1)
+         Index Cond: (category_id = 6)
+         Index Searches: 1
+         Buffers: shared hit=13 read=2
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.062 ms
+ Execution Time: 0.071 ms
+(10 rows)
+
+     measurement      
+----------------------
+ Q3_USER_ORDERS_AFTER
+(1 row)
+
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=26.56..26.57 rows=6 width=32) (actual time=0.051..0.052 rows=6.00 loops=1)
+   Buffers: shared hit=6 read=2
+   ->  Sort  (cost=26.56..26.57 rows=6 width=32) (actual time=0.051..0.051 rows=6.00 loops=1)
+         Sort Key: created_at DESC, id DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=6 read=2
+         ->  Bitmap Heap Scan on orders o  (cost=4.33..26.48 rows=6 width=32) (actual time=0.041..0.045 rows=6.00 loops=1)
+               Recheck Cond: (user_id = 1234)
+               Heap Blocks: exact=6
+               Buffers: shared hit=6 read=2
+               ->  Bitmap Index Scan on idx_orders_user_created  (cost=0.00..4.33 rows=6 width=0) (actual time=0.033..0.033 rows=6.00 loops=1)
+                     Index Cond: (user_id = 1234)
+                     Index Searches: 1
+                     Buffers: shared read=2
+ Planning:
+   Buffers: shared hit=20
+ Planning Time: 0.077 ms
+ Execution Time: 0.060 ms
+(18 rows)
+
+      measurement       
+------------------------
+ Q4_PRODUCT_SALES_AFTER
+(1 row)
+
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=8.83..8.85 rows=1 width=40) (actual time=0.052..0.052 rows=1.00 loops=1)
+   Buffers: shared hit=1 read=3
+   ->  Index Only Scan using idx_order_items_product on order_items oi  (cost=0.42..8.68 rows=15 width=12) (actual time=0.043..0.045 rows=15.00 loops=1)
+         Index Cond: (product_id = 4100)
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=1 read=3
+ Planning:
+   Buffers: shared hit=17
+ Planning Time: 0.076 ms
+ Execution Time: 0.066 ms
+(11 rows)
+
+ measurement  
+--------------
+ OBJECT_SIZES
+(1 row)
+
+         object_name         | relkind |  size   | valid 
+-----------------------------+---------+---------+-------
+ order_items                 | r       | 5296 kB | t
+ products                    | r       | 4704 kB | t
+ idx_order_items_product     | i       | 4384 kB | t
+ orders                      | r       | 4176 kB | t
+ idx_orders_user_created     | i       | 1200 kB | t
+ idx_reviews_product         | i       | 320 kB  | t
+ idx_products_category_price | i       | 240 kB  | t
+ idx_products_attributes_gin | i       | 200 kB  | t
+(8 rows)
+
